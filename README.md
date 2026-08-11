@@ -54,3 +54,5 @@ Features covered: `attendance`, `members`, `membership-plan`, `service-plan`, `s
 Full test suite details: [docs/e2e-testing.md](docs/e2e-testing.md)
 Business specification the tests are derived from: [docs/business-specification/](docs/business-specification/)
 QA checklist: [docs/qa_checklist.md](docs/qa_checklist.md)
+
+QA audit reports: [docs/qa-audit/](docs/qa-audit/) — plain-language findings on structure, test flakiness, doc-vs-code gaps, coverage, and secrets hygiene. Start at [docs/qa-audit/latest/00-summary.md](docs/qa-audit/latest/00-summary.md); `CHANGELOG.md` in the same folder tracks one line per audit run.
