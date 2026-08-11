@@ -1,72 +1,82 @@
 # ScoreFit E2E Testing Documentation
 
-This directory contains the End-to-End (E2E) testing suite for the ScoreFit application, powered by [Playwright](https://playwright.dev/).
+End-to-end suite for [https://scorefit-dev.web.app/](https://scorefit-dev.web.app/), built on [Playwright](https://playwright.dev/). Every spec below lives under `tests/` and is picked up automatically by `playwright.config.js` (`testDir: 'tests'`, `testMatch: **/*.spec.js`).
 
 ---
 
 ## Suite Structure
 
-The E2E test files are organized under the [tests/](file:///c:/appspade%20technologies/scorefit-e2e/tests) folder. They range from simple navigation validation demos to complete business flows.
+Each feature gets its own folder under `tests/`, split into flow subfolders. Every spec ships with a sibling `*-config.js` (URLs + test data) and a `*-documentation.md` (test case breakdown):
 
-### 1. General Playground & Practice Specs
-*   **[02_GoogleValidation.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/02_GoogleValidation.spec.js)**: Validates basic browser context launch, title verification, and URL assertions.
-*   **[03_NavigationCommand.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/03_NavigationCommand.spec.js)**: Demonstrates usage of browser control instructions like `page.goBack()`, `page.goForward()`, and `page.reload()`.
-*   **[04_LocatorDemo_1.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/04_LocatorDemo_1.spec.js)**: Demonstrates utilizing absolute and relative XPath selectors to fill forms, trigger clicks, and verify post-interaction page URLs (e.g., standard login flow on SauceDemo).
+| Feature | Path | Flows |
+|---|---|---|
+| Sign In | `tests/sign-in/` | positive-flow, negative-flow |
+| Sign Up | `tests/sign-up/` | positive-flow, negative-flow |
+| Members | `tests/members/` | positive-flow |
+| Membership Plans | `tests/membership-plan/` | positive-flow, negative-flow, edge-flow (docs only, no spec yet) |
+| Service Plans | `tests/service-plan/` | positive-flow, negative-flow, edge-flow (docs only, no spec yet) |
+| Staff | `tests/staff/` | positive-flow, negative-flow, my-flow |
+| Attendance | `tests/attendance/` | positive-flow |
+| Orders | `tests/orders/` | positive-flow, negative-flow (docs only, no spec yet) |
+| Payments | `tests/payments/` | positive-flow |
 
-### 2. ScoreFit Business Flow Specs
-*   **[04_ScorefitBussiness.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/04_ScorefitBussiness.spec.js)**:
-    *   *Test 1 (Authentication Error)*: Verifies the signup flow fails gracefully when an account with a duplicate email address (`Testdemo@gmail.com`) is submitted, checking for the warning text: `An account with this email already exists.`
-    *   *Test 2 (Add Member)*: Navigates to `/members`, clicks "Add Member", inputs dynamic details, selects gender option via UI dropdown selection, handles "Start a sale" modal dismissal, and asserts listing presence.
-*   **[05_ScorefitBussiness2.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/05_ScorefitBussiness2.spec.js)**:
-    *   Adds automated sign-in routines before E2E operations.
-    *   Authenticates with username `som.live2023@gmail.com` and password, checks the "Keep me signed in" preference, navigates to the members dashboard, and executes the "Add Member" flow.
-*   **[06_final.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/06_final.spec.js)** (Production Suite):
-    The most robust, production-ready specification. Features included:
-    *   **Smart Auth Redirection**: Runs a race condition to detect if the user session is already active or if sign-in is required, reducing redundant logins.
-    *   **Form Validation Testing**: Fills the phone number field with an invalid 5-digit number, clicks submit, and asserts that the error message `Phone must be at least 10 digits` is displayed to the user.
-    *   **Happy Path Execution**: Clears the invalid phone field, populates a dynamically generated 10-digit number, enters name, date of birth, gender, email, and location info, then successfully submits.
-    *   **Dynamic Modals & Assertions**: Handles the subsequent "Start a sale" modal by selecting "Not Now", and utilizes search filtration to isolate the created record, asserting its attachment and visibility in the DOM.
+`tests/support/credentials.js` holds the shared login used across specs, sourced from `SCOREFIT_EMAIL` / `SCOREFIT_PASSWORD` env vars (falls back to the known dev-tenant login if unset). Attendance specs log into a separate tenant account via `SCOREFIT_ATTENDANCE_EMAIL` / `SCOREFIT_ATTENDANCE_PASSWORD`. See `.env.example`.
+
+Test cases follow a `TC-<TYPE>-<FEATURE>-<NN>` id convention (e.g. `TC-POS-ATT-01`, `TC-NEG-STAFF-02`) — grep this file's linked `*-documentation.md` per feature for the full case list and expected behavior.
+
+### `archive/`
+Kept for reference, **not executed** (outside `testDir`):
+- `legacy-poc-tests/` — earlier Page Object Model rewrite of the same flows (`tests/helpers/pages.js` had a `LoginPage`/`MembersPage`/`POSPage` pattern worth revisiting if the suite moves to POM).
+- `qa-checklist/` — separate member-form-validation checklist suite (happy/edge/negative).
+- `playground/` — early non-ScoreFit Playwright practice specs (Google, SauceDemo demos).
+- `debug-scripts/` — one-off DOM-inspection / manual-punch scripts with no assertions.
 
 ---
 
 ## Configuration Details
 
-The test runner is configured via **[playwright.config.js](file:///c:/appspade%20technologies/scorefit-e2e/playwright.config.js)**:
-*   **Parallel Execution**: Enabled (`fullyParallel: true`) to minimize test execution time.
-*   **Retries**: Retries are configured for CI builds (2 retries) to eliminate noise from transient flakiness.
-*   **Environments**: Configured to run across major engines: Chromium, Firefox, and WebKit (Safari).
-*   **Reporting**: HTML-based execution logs (`reporter: 'html'`) are generated locally inside `/playwright-report/`.
+`playwright.config.js`:
+- `testDir: 'tests'` — only the real suite runs; `archive/` is excluded.
+- `baseURL`: `https://scorefit-dev.web.app`, overridable via `BASE_URL` env var.
+- Credentials loaded from `.env` via `dotenv` (see `.env.example`).
+- **Parallel execution**: `fullyParallel: true`.
+- **Retries**: 2 on CI, 0 locally.
+- **Browsers**: Chromium, Firefox, WebKit.
+- **Reporting**: HTML report in `/playwright-report/` (`npm run report` to view).
 
 ---
 
 ## Running the Tests
 
 ### Prerequisites
-*   Node.js (v18+)
-*   Install dependencies:
-    ```bash
-    npm install
-    ```
-*   Install browser binaries:
-    ```bash
-    npx playwright install
-    ```
+```bash
+npm install
+npx playwright install
+cp .env.example .env   # fill in real credentials
+```
 
 ### Command Reference
 
 | Command | Action |
 |---|---|
-| `npx playwright test` | Run all specs across Chromium, Firefox, and WebKit |
-| `npx playwright test tests/06_final.spec.js` | Run only the production/final suite |
-| `npx playwright test --project=chromium` | Run tests on Chromium only |
+| `npm test` | Run the full suite across Chromium, Firefox, WebKit |
+| `npm run test:members` | Run only the members feature folder |
+| `npx playwright test tests/sign-in` | Run a specific feature folder directly |
+| `npx playwright test --project=chromium` | Run on Chromium only |
 | `npx playwright test --ui` | Launch Playwright Interactive UI Mode |
-| `npx playwright test --debug` | Run tests in Inspector/Debug Mode step-by-step |
-| `npx playwright show-report` | Display the latest HTML test report |
+| `npx playwright test --debug` | Step-by-step Inspector/Debug Mode |
+| `npm run report` | Display the latest HTML test report |
 
 ---
 
+## Known Gaps
+
+- `membership-plan/edge-flow`, `service-plan/edge-flow`, and `orders/negative-flow` have documentation but no automated spec yet — see their `*-documentation.md` for what's planned.
+- No CI workflow wired up yet despite the config already branching on `process.env.CI`.
+- Specs log in independently per test rather than sharing an authenticated `storageState` — slower but self-contained; revisit if suite runtime becomes a problem.
+
 ## Best Practices & Troubleshooting
 
-1.  **Stuck Progress Bars**: If the ScoreFit application's initial loading progress bar hangs, `06_final.spec.js` contains a fallback recovery block to refresh (`page.reload()`) and retry waiting.
-2.  **Element Overlapping**: Some tests use `.scrollIntoViewIfNeeded()` before asserting visibility to prevent layout rendering shifts from failing assertions.
-3.  **Local Secrets**: Keep credentials or sensitive information outside the tests by configuring environment variables via standard `.env` configuration (e.g., using `process.env.TEST_USERNAME`).
+1. **Stuck progress bars**: several specs retry with `page.reload()` if the app's loading indicator doesn't clear within ~8s.
+2. **Element overlapping**: use `.scrollIntoViewIfNeeded()` before visibility assertions to avoid layout-shift flakiness.
+3. **Secrets**: never hardcode credentials in a spec or config file — read them from `tests/support/credentials.js` or `process.env` instead, and keep `.env` out of git (already gitignored).

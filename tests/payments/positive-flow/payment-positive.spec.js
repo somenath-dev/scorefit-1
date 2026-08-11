@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Payment_config.js');
+const config = require('./payment-config.js');
 
 test.describe('Payment Page Positive E2E Flows', () => {
 

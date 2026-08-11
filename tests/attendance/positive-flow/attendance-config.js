@@ -6,8 +6,8 @@ module.exports = {
     reports: 'https://scorefit-dev.web.app/reports/attendance'
   },
   credentials: {
-    email: 'som.live2023@gmail.com',
-    password: '87654321'
+    email: process.env.SCOREFIT_ATTENDANCE_EMAIL || 'som.live2023@gmail.com',
+    password: process.env.SCOREFIT_ATTENDANCE_PASSWORD || '87654321'
   },
   testData: {
     member: {

@@ -1,11 +1,20 @@
 {
-  "name": "playwright-try",
+  "name": "scorefit-e2e",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "End-to-end Playwright test suite for the ScoreFit application (https://scorefit-dev.web.app/).",
   "scripts": {
-    "test:qa": "npx playwright test business/QAcheaklist/HappyFlow/AddMemberFormValidation.spec.js business/QAcheaklist/EDGEtoEDGE/AddMemberFormValidation.spec.js business/QAcheaklist/negativeFLow/AddMemberFormValidation.spec.js",
-    "test:e2e": "npx playwright test tests/auth.spec.js tests/members.spec.js tests/leads.spec.js tests/subscriptions.spec.js tests/sales.spec.js tests/attendance.spec.js"
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:attendance": "playwright test tests/attendance",
+    "test:members": "playwright test tests/members",
+    "test:membership-plan": "playwright test tests/membership-plan",
+    "test:service-plan": "playwright test tests/service-plan",
+    "test:staff": "playwright test tests/staff",
+    "test:orders": "playwright test tests/orders",
+    "test:payments": "playwright test tests/payments",
+    "test:sign-in": "playwright test tests/sign-in",
+    "test:sign-up": "playwright test tests/sign-up",
+    "report": "playwright show-report"
   },
   "keywords": [],
   "author": "",
@@ -14,6 +23,6 @@
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "@types/node": "^26.1.1",
-    "mocha": "^11.7.6"
+    "dotenv": "^17.4.2"
   }
 }

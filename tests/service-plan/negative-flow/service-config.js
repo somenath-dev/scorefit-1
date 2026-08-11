@@ -1,11 +1,13 @@
+const credentials = require('../../support/credentials');
+
 module.exports = {
   urls: {
     signin: 'https://scorefit-dev.web.app/signin',
     servicePlans: 'https://scorefit-dev.web.app/session-plans',
   },
   credentials: {
-    email: 'fitzoMaximum@gmail.com',
-    password: '87654321',
+    email: credentials.email,
+    password: credentials.password,
   },
   servicePlan: {
     validName: 'Valid Service Plan',

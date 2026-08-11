@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-const config = require('./Attendance_config');
+const config = require('./attendance-config');
 
 test.describe.configure({ mode: 'serial' });
 

@@ -2,14 +2,16 @@ const uniqueSuffix = Date.now().toString().slice(-4);
 const alphabet = 'abcdefghijklmnopqrstuvwxyz';
 const letterSuffix = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * 26)]).join('');
 
+const credentials = require('../../support/credentials');
+
 module.exports = {
   urls: {
     signin: 'https://scorefit-dev.web.app/signin',
     servicePlans: 'https://scorefit-dev.web.app/session-plans',
   },
   credentials: {
-    email: 'fitzoMaximum@gmail.com',
-    password: '87654321',
+    email: credentials.email,
+    password: credentials.password,
   },
   servicePlan1: {
     name: `SrvPlan-Val-${letterSuffix.toUpperCase()}-${uniqueSuffix}`,

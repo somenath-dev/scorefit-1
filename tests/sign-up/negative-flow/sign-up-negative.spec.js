@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
-const SignUp2_config = require('./SignUp2_config.js');
+const SignUp2_config = require('./sign-up-config.js');
 const SignUp2config = SignUp2_config;
 const config = SignUp2_config;
+const credentials = require('../../support/credentials.js');
 
 test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
 
@@ -69,6 +70,29 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
 
   });
 
+  test.describe('Authenticated Negative Flow Scenarios', () => {
+
+    // Zones 2-6 exercise protected routes, so log in first
+    test.beforeEach(async ({ page }) => {
+      console.log('Logging in to execute authenticated negative scenarios...');
+      await page.goto(`${SignUp2_config.baseUrl}/signin`);
+
+      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      await emailInput.waitFor({ state: 'visible', timeout: 15000 });
+      await emailInput.fill(credentials.email);
+
+      const passwordInput = page.locator('[placeholder*="password"], [placeholder*="*"]');
+      await passwordInput.fill(credentials.password);
+
+      const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
+      await signInButton.click();
+
+      await page.waitForURL('**/members', { timeout: 20000 }).catch(async () => {
+        await page.waitForFunction(() => !window.location.href.includes('signin'), { timeout: 10000 });
+      });
+      console.log('Logged in successfully.');
+    });
+
   test.describe('Zone 2: Pricing & Plan Selection Bypass', () => {
 
     test('TC-NEG-PRICING-01: Direct URL Bypassing to Create Business', async ({ page }) => {
@@ -128,7 +152,7 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
       await page.locator("input[name='price']").fill(SignUp2_config.plan.negativePrice);
       await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-      const errorMsg = page.locator('text="Plan price must be greater than 0."');
+      const errorMsg = page.locator('text="Price must be non-negative"');
       await expect(errorMsg).toBeVisible();
     });
 
@@ -142,7 +166,7 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
       await page.locator("input[name='price']").fill(SignUp2_config.plan.validPrice);
       await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-      const errorMsg = page.locator('text="Plan duration must be at least 1 day."');
+      const errorMsg = page.locator('text="Duration must be at least 1 day"');
       await expect(errorMsg).toBeVisible();
     });
 
@@ -160,7 +184,7 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
       // 1. Try 9 digits
       await page.getByRole('textbox', { name: 'Phone', exact: true }).fill(SignUp2_config.member.shortPhone);
       await page.getByRole('button', { name: 'Create Member', exact: true }).click();
-      let errorMsg = page.locator('text="Phone must be exactly 10 digits."');
+      let errorMsg = page.locator('text="Phone must be exactly 10 digits"');
       await expect(errorMsg).toBeVisible();
 
       // 2. Try 11 digits
@@ -175,10 +199,15 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
 
     test('TC-NEG-POS-01: Empty Cart Checkout Restriction', async ({ page }) => {
       console.log('Running TC-NEG-POS-01...');
-      await page.goto(`${SignUp2_config.baseUrl}/`);
-      const openPosButton = page.getByRole('button', { name: 'Open POS', exact: true });
-      await expect(openPosButton).toBeVisible();
-      await openPosButton.click();
+      await page.goto(`${SignUp2_config.baseUrl}/members`);
+      await page.waitForTimeout(6000);
+
+      // POS is opened per-member via the row's "Sell" action, not a global "Open POS" button
+      const firstRow = page.locator('.MuiDataGrid-row').first();
+      await expect(firstRow).toBeVisible({ timeout: 20000 });
+      const sellButton = firstRow.locator('button[aria-label="Sell"]').first();
+      await sellButton.click();
+      await page.waitForTimeout(3000);
 
       // Attempt to Complete Sale with empty cart
       const completeSaleBtn = page.getByRole('button', { name: /Complete Sale/i });
@@ -186,5 +215,7 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
     });
 
   });
+
+  }); // Authenticated Negative Flow Scenarios
 
 });

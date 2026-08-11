@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Member_config.js');
+const config = require('./member-config.js');
 
 test.describe('Member Page Positive E2E Flows', () => {
 
@@ -136,10 +136,11 @@ test.describe('Member Page Positive E2E Flows', () => {
     if (await inactiveRow.count() > 0) {
       await expect(inactiveRow).toBeVisible({ timeout: 10000 });
       const cell = inactiveRow.locator('.MuiDataGrid-cell').first();
-      const rawText = (await cell.textContent() || '').trim();
-      // Extract only the member name by excluding numbers/digits
+      // The cell also contains an avatar-initial text node ("M") ahead of the
+      // name paragraph; textContent() on the whole cell would concatenate both.
+      const rawText = (await cell.locator('p').first().textContent() || '').trim();
       searchName = rawText.replace(/\d+/g, '').trim();
-      console.log(`Found inactive member to search: "${searchName}" (extracted from "${rawText}")`);
+      console.log(`Found inactive member to search: "${searchName}"`);
     }
 
     // 3. Search for the member
@@ -168,9 +169,9 @@ test.describe('Member Page Positive E2E Flows', () => {
     const memberRow = page.locator('.MuiDataGrid-row').first();
     await expect(memberRow).toBeVisible({ timeout: 15000 });
 
-    // Get the member's name
+    // Get the member's name (skip the avatar-initial text node ahead of the name paragraph)
     const cell = memberRow.locator('.MuiDataGrid-cell').first();
-    const memberName = (await cell.textContent() || '').trim();
+    const memberName = (await cell.locator('p').first().textContent() || '').trim();
     console.log(`Clicking on member "${memberName}" to view details...`);
 
     // Click row to navigate to details or open profile drawer

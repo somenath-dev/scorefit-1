@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./SignIn1_config.js');
-const SignIn1_config = require('./SignIn1_config.js');
+const config = require('./sign-in-config.js');
+const SignIn1_config = require('./sign-in-config.js');
 
 test.describe('Sign positive End to End flow', () => {
 
@@ -49,7 +49,7 @@ test.describe('Sign positive End to End flow', () => {
     await page.waitForTimeout(3000);
 
     // Take screenshot to see if dialog is open
-    await page.screenshot({ path: 'C:/Users/somli/.gemini/antigravity-ide/brain/e768119d-694b-49e4-ac18-2840b71464dc/dept_dialog.png' });
+    await page.screenshot({ path: 'test-results/manual-screenshots/dept_dialog.png' });
     console.log('Saved screenshot of department page/dialog');
 
     // Fill department name
@@ -75,7 +75,7 @@ test.describe('Sign positive End to End flow', () => {
     await page.waitForTimeout(3000);
 
     // Take screenshot to see if staff dialog is open
-    await page.screenshot({ path: 'C:/Users/somli/.gemini/antigravity-ide/brain/e768119d-694b-49e4-ac18-2840b71464dc/staff_dialog.png' });
+    await page.screenshot({ path: 'test-results/manual-screenshots/staff_dialog.png' });
 
     // Fill staff details
     const staffNameInput = page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first();
@@ -111,7 +111,7 @@ test.describe('Sign positive End to End flow', () => {
     await page.waitForTimeout(3000);
 
     // Take screenshot to check if dialog closed or if there are validation errors
-    await page.screenshot({ path: 'C:/Users/somli/.gemini/antigravity-ide/brain/e768119d-694b-49e4-ac18-2840b71464dc/staff_post_save.png' });
+    await page.screenshot({ path: 'test-results/manual-screenshots/staff_post_save.png' });
 
     // Assert staff is present in the grid list
     const staffInList = page.getByText(config.staff.name);
@@ -134,7 +134,7 @@ test.describe('Sign positive End to End flow', () => {
     await page.waitForTimeout(3000);
 
     // Take screenshot to see if plan dialog is open
-    await page.screenshot({ path: 'C:/Users/somli/.gemini/antigravity-ide/brain/e768119d-694b-49e4-ac18-2840b71464dc/plan_dialog.png' });
+    await page.screenshot({ path: 'test-results/manual-screenshots/plan_dialog.png' });
 
     // Fill plan details using precise getByRole locators
     const serviceNameInput = page.getByRole('textbox', { name: 'Service name' });

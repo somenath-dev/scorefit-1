@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Membership_config.js');
+const config = require('./membership-config.js');
 
 test.describe('Membership Plan Positive E2E Flows', () => {
 

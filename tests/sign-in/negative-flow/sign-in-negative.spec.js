@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./SignIn2_config.js');
-const SignIn2_config = require('./SignIn2_config.js');
+const config = require('./sign-in-config.js');
+const SignIn2_config = require('./sign-in-config.js');
 
 test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => {
 
@@ -168,6 +168,9 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
         await page.waitForTimeout(2000);
 
         await page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first().fill(config.staff.validName);
+
+        // Email field only renders once "Send Login Invite" is enabled
+        await page.getByRole('switch', { name: 'Send Login Invite' }).click();
         await page.locator('input[name="email"], input[placeholder*="Email"]').first().fill(SignIn2_config.staff.invalidEmail);
         await page.getByRole('button', { name: 'Save', exact: true }).click();
 
@@ -198,7 +201,7 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
         await page.getByRole('spinbutton', { name: 'Price' }).fill(SignIn2_config.servicePlan.negativePrice);
         await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-        const errorMsg = page.locator('text="Price must be greater than 0"');
+        const errorMsg = page.locator('text="Price must be non-negative"').or(page.locator('text="must be greater than or equal to 0"'));
         await expect(errorMsg).toBeVisible({ timeout: 5000 });
       });
 
@@ -269,10 +272,12 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
         await page.goto(SignIn2_config.urls.members);
         await page.waitForTimeout(4000);
 
-        const openPosButton = page.getByRole('button', { name: 'Open POS', exact: true });
-        await expect(openPosButton).toBeVisible({ timeout: 15000 });
-        await openPosButton.click();
-        await page.waitForTimeout(5000);
+        // POS is opened per-member via the row's "Sell" action, not a global "Open POS" button
+        const firstRow = page.locator('.MuiDataGrid-row').first();
+        await expect(firstRow).toBeVisible({ timeout: 10000 });
+        const sellButton = firstRow.locator('button[aria-label="Sell"]').first();
+        await sellButton.click();
+        await page.waitForTimeout(3000);
 
         // Attempt checkout with empty cart (Complete Sale should be disabled)
         const completeSaleBtn = page.getByRole('button', { name: /Complete Sale/i });

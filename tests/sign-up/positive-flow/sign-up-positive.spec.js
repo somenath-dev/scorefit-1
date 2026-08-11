@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const SignUp1config = require('./SingUp1_config.js');
+const SignUp1config = require('./sign-up-config.js');
 const config = SignUp1config;
 
 test.describe('ScoreFit Live End-to-End Automation Flow', () => {

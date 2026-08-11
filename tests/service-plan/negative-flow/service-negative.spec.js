@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Service_config.js');
+const config = require('./service-config.js');
 
 test.describe('Service Page Negative E2E Flows', () => {
 

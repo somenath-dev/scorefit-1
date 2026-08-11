@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Staff_config.js');
+const config = require('./staff-config.js');
 
 test.describe('Staff Management Negative E2E Flow', () => {
 
@@ -80,6 +80,8 @@ test.describe('Staff Management Negative E2E Flow', () => {
     const nameInput = page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first();
     await nameInput.fill(config.staff.validName);
 
+    // Email field only renders once "Send Login Invite" is enabled
+    await page.getByRole('switch', { name: 'Send Login Invite' }).click();
     const emailInputSelector = page.locator('input[name="email"], input[placeholder*="Email"]').first();
     await emailInputSelector.fill(config.staff.invalidEmail);
 

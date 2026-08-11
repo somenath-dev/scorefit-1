@@ -3,6 +3,8 @@ const alphabet = 'abcdefghijklmnopqrstuvwxyz';
 const letterSuffix = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * 26)]).join('');
 const phoneSuffix = Math.floor(10000 + Math.random() * 90000).toString();
 
+const credentials = require('../../support/credentials');
+
 module.exports = {
   urls: {
     signin: 'https://scorefit-dev.web.app/signin',
@@ -12,8 +14,8 @@ module.exports = {
     members: 'https://scorefit-dev.web.app/members',
   },
   credentials: {
-    email: 'fitzoMaximum@gmail.com',
-    password: '87654321',
+    email: credentials.email,
+    password: credentials.password,
   },
   department: {
     name: `Dept ${letterSuffix.toUpperCase()} ${uniqueSuffix}`,

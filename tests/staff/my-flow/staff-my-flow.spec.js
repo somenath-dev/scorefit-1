@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Staff_config.js');
+const config = require('./staff-config.js');
 
 test.describe('Inactive Trainer Assignment E2E Flow', () => {
 

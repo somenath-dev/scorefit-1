@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./Order_config.js');
+const config = require('./order-config.js');
 
 test.describe('Order Page Positive E2E Flows', () => {
   // Run tests in serial mode to avoid POS checkout collision on the same member
@@ -128,9 +128,9 @@ test.describe('Order Page Positive E2E Flows', () => {
     await expect(invoiceModal).toContainText('₹6000'); // Subtotal/Total
     await expect(invoiceModal).toContainText('₹3000'); // Paid amount
 
-    const closeBtn = invoiceModal.locator('button[aria-label="Close"]').or(page.getByRole('button', { name: /Close|cancel|x/i })).first();
+    const closeBtn = invoiceModal.getByRole('button', { name: /^close$/i });
     await closeBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(invoiceModal).toBeHidden({ timeout: 10000 });
 
     // 6. Click row to open details modal/drawer
     console.log('Opening order details...');
@@ -235,9 +235,9 @@ test.describe('Order Page Positive E2E Flows', () => {
     await expect(invoiceModal).toContainText('₹6000'); // Total payable
     await expect(invoiceModal).toContainText('due ₹6000');
 
-    const closeBtn = invoiceModal.locator('button[aria-label="Close"]').or(page.getByRole('button', { name: /Close|cancel|x/i })).first();
+    const closeBtn = invoiceModal.getByRole('button', { name: /^close$/i });
     await closeBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(invoiceModal).toBeHidden({ timeout: 10000 });
 
     // 6. Click row to open details modal/drawer
     console.log('Opening order details...');
@@ -351,9 +351,9 @@ test.describe('Order Page Positive E2E Flows', () => {
     await expect(invoiceModal).toBeVisible({ timeout: 15000 });
     await expect(invoiceModal).toContainText('₹5000'); // Total paid amount
 
-    const closeBtn = invoiceModal.locator('button[aria-label="Close"]').or(page.getByRole('button', { name: /Close|cancel|x/i })).first();
+    const closeBtn = invoiceModal.getByRole('button', { name: /^close$/i });
     await closeBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(invoiceModal).toBeHidden({ timeout: 10000 });
 
     // 6. Click row to open details modal/drawer
     console.log('Opening order details...');

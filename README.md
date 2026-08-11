@@ -1,39 +1,56 @@
 # ScoreFit End-to-End (E2E) Test Suite
 
-This repository contains the end-to-end testing suite for the ScoreFit application, written in JavaScript/TypeScript using **Playwright**.
+End-to-end tests for the ScoreFit application (https://scorefit-dev.web.app/), written in JavaScript with [Playwright](https://playwright.dev/).
 
 ## Getting Started
 
 ### 1. Installation
-Install project dependencies:
 ```bash
 npm install
-```
-
-Install Playwright-specific browser binaries (Chromium, Firefox, WebKit):
-```bash
 npx playwright install
 ```
 
-### 2. Running Tests
-Run all test specifications:
+### 2. Configure credentials
 ```bash
-npx playwright test
+cp .env.example .env
 ```
+Fill in real values in `.env` (gitignored). See [.env.example](.env.example) for the variables in use.
 
-Run a specific test file:
+### 3. Running tests
 ```bash
-npx playwright test tests/06_final.spec.js
+npm test                    # run everything
+npm run test:members        # run one feature folder
+npx playwright test --ui    # interactive UI mode
 ```
-
-Run tests in Playwright's interactive UI mode (highly recommended for debugging):
-```bash
-npx playwright test --ui
-```
+See `package.json` for the full list of per-feature scripts.
 
 ---
 
+## Structure
+
+```
+tests/
+  <feature>/
+    positive-flow/    # happy-path spec + config + docs
+    negative-flow/    # validation/error-case spec + config + docs
+    edge-flow/        # boundary cases (some features, docs only so far)
+    *-config.js       # feature test data + URLs
+    *.spec.js         # the actual Playwright spec
+    *-documentation.md
+  support/
+    credentials.js    # shared login credentials, overridable via .env
+```
+
+Features covered: `attendance`, `members`, `membership-plan`, `service-plan`, `staff`, `orders`, `payments`, `sign-in`, `sign-up`.
+
+`archive/` holds superseded/experimental work kept for reference only — it is outside `playwright.config.js`'s `testDir` and never runs:
+- `legacy-poc-tests/` — an earlier Page-Object-Model rewrite attempt of the same flows
+- `qa-checklist/` — a separate member-form checklist suite
+- `playground/` — early Playwright practice specs, not ScoreFit-specific
+- `debug-scripts/` — one-off inspection/manual scripts, no assertions
+
 ## Documentation
 
-For full details on the test suites, configurations, testing strategies, validation test cases, and troubleshooting tips, refer to the E2E testing guide:
-👉 **[ScoreFit E2E Testing Documentation](file:///c:/appspade%20technologies/scorefit-e2e/docs/e2e-testing.md)**
+Full test suite details: [docs/e2e-testing.md](docs/e2e-testing.md)
+Business specification the tests are derived from: [docs/business-specification/](docs/business-specification/)
+QA checklist: [docs/qa_checklist.md](docs/qa_checklist.md)
