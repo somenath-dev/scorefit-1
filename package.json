@@ -1,0 +1,19 @@
+{
+  "name": "playwright-try",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:qa": "npx playwright test business/QAcheaklist/HappyFlow/AddMemberFormValidation.spec.js business/QAcheaklist/EDGEtoEDGE/AddMemberFormValidation.spec.js business/QAcheaklist/negativeFLow/AddMemberFormValidation.spec.js",
+    "test:e2e": "npx playwright test tests/auth.spec.js tests/members.spec.js tests/leads.spec.js tests/subscriptions.spec.js tests/sales.spec.js tests/attendance.spec.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^26.1.1",
+    "mocha": "^11.7.6"
+  }
+}
