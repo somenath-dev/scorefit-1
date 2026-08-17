@@ -1,4 +1,8 @@
+const credentials = require('../../support/credentials'); // <-- Add this import
+
 module.exports = {
+
+
   urls: {
     login: 'https://scorefit-dev.web.app/signin?callbackUrl=%2F',
     attendance: 'https://scorefit-dev.web.app/attendance',
@@ -6,16 +10,16 @@ module.exports = {
     reports: 'https://scorefit-dev.web.app/reports/attendance'
   },
   credentials: {
-    email: process.env.SCOREFIT_ATTENDANCE_EMAIL || 'som.live2023@gmail.com',
-    password: process.env.SCOREFIT_ATTENDANCE_PASSWORD || '87654321'
+    email: credentials.email,
+    password: credentials.password,
   },
   testData: {
     member: {
-      name: 'Rupali Mondal',
+      name: 'Testmemberpddg',
       notes: 'Member Check-In Test'
     },
     staff: {
-      name: 'Bubai Ghosh',
+      name: 'Staff JFKL',
       notes: 'Staff Check-In Test'
     }
   }
