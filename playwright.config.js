@@ -8,7 +8,8 @@ dotenv.config();
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
-  testDir: 'tests',
+  testDir: '.',
+  testIgnore: ['**/archive/**', '**/node_modules/**'],
   testMatch: ['**/*.spec.js'],
   /* Run tests in files in parallel */
   fullyParallel: true,

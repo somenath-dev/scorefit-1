@@ -14,6 +14,10 @@
     "test:payments": "playwright test tests/payments",
     "test:sign-in": "playwright test tests/sign-in",
     "test:sign-up": "playwright test tests/sign-up",
+    "test:authentication": "playwright test end_to_end_testing/automation_testing/authentication",
+    "test:auth:pos": "playwright test end_to_end_testing/automation_testing/authentication/positive-flow",
+    "test:auth:neg": "playwright test end_to_end_testing/automation_testing/authentication/negative-flow",
+    "test:auth:edge": "playwright test end_to_end_testing/automation_testing/authentication/edge-flow",
     "report": "playwright show-report"
   },
   "keywords": [],
