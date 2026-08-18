@@ -94,7 +94,7 @@ class LoginPage extends BasePage {
     }
 
     // Verify redirected back to sign-in
-    await this.page.waitForURL('**/signin', { timeout: 15000 });
+    await this.page.waitForURL(/\/signin/, { timeout: 15000 });
   }
 
   /**
