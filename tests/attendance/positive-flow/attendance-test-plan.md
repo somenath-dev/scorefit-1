@@ -7,7 +7,6 @@ Validate all standard positive interactions on the Attendance page of the ScoreF
 - Punch records are persisted and appear in the attendance log table.
 - Staff time tracking pairs sequential check-ins and check-outs for staff shifts.
 - Retention analytics and snooze reports load successfully with accurate calculated risk metrics.
-
 ---
 
 ## 2. Scope
