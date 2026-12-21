@@ -1,25 +1,27 @@
 const { test, expect } = require('@playwright/test');
-const config = require('./attendance-edge-config.js');
+const {
+    AttendancePage,
+    loadAttendanceEnv,
+    resolveRequestedMemberStatus,
+} = require('../attendance.page');
+
+const { baseUrl, email, password } = loadAttendanceEnv();
+const requestedMemberStatus = resolveRequestedMemberStatus();
+
+test.describe.configure({ mode: 'serial' });
 
 test.describe('ScoreFit Attendance Edge Flow E2E Tests', () => {
     let page;
+    let attendancePage;
+    let crmMembers = [];
 
-    test.beforeAll(async ({ browser }, testInfo) => {
-        // Increase timeout for the login sequence
-        test.setTimeout(60000);
-        // Create page and sign in once for the entire suite
+    test.beforeAll(async ({ browser }) => {
+        test.setTimeout(90000);
         page = await browser.newPage();
-        await page.goto('https://scorefit-dev.web.app/members');
-        await page.waitForTimeout(3000);
-        
-        if (page.url().includes('/signin')) {
-            const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
-            await page.getByRole('textbox', { name: 'info@fitzo.com' }).fill(config.credentials.email);
-            await page.getByRole('textbox', { name: '******' }).fill(config.credentials.password);
-            await page.getByRole('checkbox', { name: 'Keep me signed in' }).check();
-            await signInButton.click();
-            await page.waitForURL('**/members', { timeout: 30000 });
-        }
+        attendancePage = new AttendancePage(page, baseUrl);
+        await attendancePage.signIn(email, password);
+        await attendancePage.ensureMainBranch();
+        crmMembers = await attendancePage.getMembersFromCRM(requestedMemberStatus);
     });
 
     test.afterAll(async () => {
@@ -29,95 +31,61 @@ test.describe('ScoreFit Attendance Edge Flow E2E Tests', () => {
     });
 
     test('TC-EDGE-ATT-01: UI-Derived CHECK_OUT State (Odd/Even Punch Parity)', async () => {
-        console.log('Running TC-EDGE-ATT-01...');
-        await page.goto(config.urls.attendance);
-        await page.waitForTimeout(2000);
+        test.skip(
+            crmMembers.length === 0,
+            `No members found in CRM for status filter "${requestedMemberStatus}".`
+        );
 
-        // Helper function to perform a manual punch for the member
-        const performManualPunch = async () => {
-            const manualPunchBtn = page.getByRole('button', { name: /manual punch/i });
-            await expect(manualPunchBtn).toBeVisible({ timeout: 10000 });
-            await manualPunchBtn.click();
-            await page.waitForTimeout(1500);
+        let selectedMember;
 
-            const dialog = page.getByRole('dialog');
-            await expect(dialog).toBeVisible();
+        await test.step('Open Attendance page and record first punch (odd -> Checked In)', async () => {
+            await attendancePage.openAttendance();
+            selectedMember = await attendancePage.performManualPunch({
+                type: 'member',
+                candidates: crmMembers,
+                notes: 'Edge Flow Parity Punch 1',
+            });
+        });
 
-            const selectPersonInput = dialog.getByRole('combobox', { name: /select person/i });
-            await selectPersonInput.click();
-            await selectPersonInput.fill(config.testData.member.name);
-            await page.waitForTimeout(1500);
+        await test.step('Record second punch for the same CRM member (even -> Checked Out)', async () => {
+            await attendancePage.performManualPunch({
+                type: 'member',
+                candidates: [selectedMember],
+                notes: 'Edge Flow Parity Punch 2',
+            });
+        });
 
-            await page.evaluate((targetName) => {
-                const option = Array.from(document.querySelectorAll('[role="option"], .MuiAutocomplete-option')).find(el => 
-                    el.textContent.trim().toLowerCase().includes(targetName.toLowerCase())
-                );
-                if (option) {
-                    option.click();
-                    return true;
-                }
-                return false;
-            }, config.testData.member.name);
-            await page.waitForTimeout(800);
-
-            const saveButton = dialog.getByRole('button', { name: 'Save', exact: true });
-            await saveButton.click();
-            await page.waitForTimeout(3000);
-        };
-
-        // 1. Create first punch (odd punch count -> Checked In)
-        console.log('Creating first punch...');
-        await performManualPunch();
-
-        // 2. Create second punch (even punch count -> Checked Out)
-        console.log('Creating second punch...');
-        await performManualPunch();
-
-        // 3. Verify that both punch logs are registered in the attendance table
-        const memberPunches = page.locator('table, .MuiTable-root').locator(`text=${config.testData.member.name}`);
-        const count = await memberPunches.count();
-        console.log(`Found ${count} punch records for member in the table.`);
-        expect(count).toBeGreaterThanOrEqual(2);
+        await test.step('Verify at least 2 punch records exist for the selected member', async () => {
+            const memberPunches = attendancePage.attendanceTable.getByText(selectedMember.name, {
+                exact: false,
+            });
+            await expect(memberPunches.first()).toBeVisible({ timeout: 15000 });
+            await expect.poll(async () => memberPunches.count(), { timeout: 10000 }).toBeGreaterThanOrEqual(2);
+        });
     });
 
     test('TC-EDGE-ATT-02: AI Habit Score Boundary (Floor of 10 for Zero Visits)', async () => {
-        console.log('Running TC-EDGE-ATT-02...');
-        await page.goto(config.urls.reports);
-        await page.waitForTimeout(2000);
+        await attendancePage.openReports();
 
-        // Check if there is an AI insights dashboard or link
         const aiTab = page.locator('text=/AI Insights|Habit/i').first();
-        if (await aiTab.isVisible()) {
-            await aiTab.click();
-            await page.waitForTimeout(2000);
+        test.skip(
+            !(await aiTab.isVisible({ timeout: 4000 }).catch(() => false)),
+            'AI Insights / Habit tab not visible in this tenant.'
+        );
 
-            // Locate habit score element. 
-            // In the business rules: "Habit score: (recentLogs/30)*100*1.5, min 10".
-            // Verify that for a user with zero logs, it defaults to the floor of 10.
-            const habitScoreMetric = page.locator('text=/Habit Score/i');
-            if (await habitScoreMetric.isVisible()) {
-                const scoreValue = page.locator('text="10"').first();
-                await expect(scoreValue).toBeVisible();
-            }
-        }
+        await aiTab.click();
+        const habitScoreMetric = page.locator('text=/Habit Score/i').first();
+        test.skip(
+            !(await habitScoreMetric.isVisible({ timeout: 5000 }).catch(() => false)),
+            'Habit Score metric not displayed.'
+        );
+
+        // Business rule: Habit score = (recentLogs / 30) * 100 * 1.5, minimum floor of 10.
+        await expect(page.getByText('10', { exact: true }).first()).toBeVisible({ timeout: 10000 });
     });
 
     test('TC-EDGE-ATT-05: Redeeming Session on Expiry Date Boundary', async () => {
-        console.log('Running TC-EDGE-ATT-05...');
-        await page.goto(config.urls.memberSessions);
-        await page.waitForTimeout(2000);
-
-        // Find active/expiring today session
-        const todayDateStr = new Date().toLocaleDateString();
-        const activeStatus = page.locator('text=/active/i').first();
-        if (await activeStatus.isVisible()) {
-            // Find session row expiring today or with active status on boundary day
-            const container = page.locator('tr, div.MuiCard-root, div.card').filter({ hasText: /active/i }).first();
-            const redeemBtn = container.getByRole('button', { name: /redeem/i });
-            if (await redeemBtn.isVisible()) {
-                // Ensure redemption is enabled on the expiration day boundary
-                await expect(redeemBtn).toBeEnabled();
-            }
-        }
+        const result = await attendancePage.verifySessionRedeemState(/active/i, 'enabled');
+        test.skip(!result.found, 'No active member session available in this tenant.');
     });
 });

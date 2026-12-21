@@ -1,5 +1,32 @@
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
 const { test, expect } = require('@playwright/test');
-const config = require('./membership-config.js');
+
+const envExamplePath = path.resolve(__dirname, '../../../.env.example');
+const exampleEnv = fs.existsSync(envExamplePath)
+  ? dotenv.parse(fs.readFileSync(envExamplePath, 'utf8'))
+  : {};
+
+const baseUrl = (exampleEnv.BASE_URL || process.env.BASE_URL || 'https://scorefit-dev.web.app').replace(/\/+$/, '');
+const email = exampleEnv.SCOREFIT_EMAIL || process.env.SCOREFIT_EMAIL;
+const password = exampleEnv.SCOREFIT_PASSWORD || process.env.SCOREFIT_PASSWORD;
+
+if (!email || !password) {
+  throw new Error(`Missing SCOREFIT_EMAIL or SCOREFIT_PASSWORD in ${envExamplePath} (or environment).`);
+}
+
+function createPlanData() {
+  const uniqueSuffix = Date.now().toString().slice(-4);
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+  const letterSuffix = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * 26)]).join('');
+
+  return {
+    name: `Gym Membership-${letterSuffix.toUpperCase()}-${uniqueSuffix}`,
+    durationDays: '90', // 3 months
+    price: '4500',
+  };
+}
 
 test.describe('Membership Plan Positive E2E Flows', () => {
 
@@ -9,14 +36,14 @@ test.describe('Membership Plan Positive E2E Flows', () => {
 
     // 1. Sign In
     console.log('Logging in...');
-    await page.goto(config.urls.signin);
+    await page.goto(`${baseUrl}/signin`);
 
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('[placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
-    await emailInput.fill(config.credentials.email);
+    await emailInput.fill(email);
 
     const passwordInput = page.locator('[placeholder*="password"], [placeholder*="*"]');
-    await passwordInput.fill(config.credentials.password);
+    await passwordInput.fill(password);
 
     const keepSignedIn = page.locator('input[type="checkbox"], label:has-text("Keep me signed in")');
     if (await keepSignedIn.count() > 0) {
@@ -36,8 +63,10 @@ test.describe('Membership Plan Positive E2E Flows', () => {
   test('TC-POS-MEMBERSHIP-01: Create and Verify Membership Plan', async ({ page }) => {
     test.setTimeout(90000);
 
+    const plan = createPlanData();
+
     console.log('Navigating to Plans page...');
-    await page.goto(config.urls.plans);
+    await page.goto(`${baseUrl}/plans`);
     await page.waitForTimeout(4000);
 
     console.log('Clicking Add Plan...');
@@ -49,18 +78,18 @@ test.describe('Membership Plan Positive E2E Flows', () => {
     console.log('Filling out Membership Plan form details...');
     const planNameInput = page.locator("input[name='name']");
     await expect(planNameInput).toBeVisible({ timeout: 10000 });
-    await planNameInput.fill(config.plan.name);
+    await planNameInput.fill(plan.name);
 
-    await page.locator("input[name='duration']").fill(config.plan.durationDays);
-    await page.locator("input[name='price']").fill(config.plan.price);
+    await page.locator("input[name='duration']").fill(plan.durationDays);
+    await page.locator("input[name='price']").fill(plan.price);
 
     console.log('Saving the Membership Plan...');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForTimeout(4000);
 
     // Verify it is in the list
-    console.log(`Verifying membership plan in list: ${config.plan.name}`);
-    const planInList = page.getByText(config.plan.name);
+    console.log(`Verifying membership plan in list: ${plan.name}`);
+    const planInList = page.getByText(plan.name);
     await expect(planInList).toBeVisible({ timeout: 15000 });
     console.log('Membership Plan created and verified successfully!');
   });

@@ -1,5 +1,39 @@
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
 const { test, expect } = require('@playwright/test');
-const config = require('./membership-edge-config.js');
+
+const envExamplePath = path.resolve(__dirname, '../../../.env.example');
+if (!fs.existsSync(envExamplePath)) {
+  throw new Error(`Missing env file: ${envExamplePath}`);
+}
+
+const exampleEnv = dotenv.parse(fs.readFileSync(envExamplePath, 'utf8'));
+const baseUrl = (exampleEnv.BASE_URL || 'https://scorefit-dev.web.app').replace(/\/+$/, '');
+const email = exampleEnv.SCOREFIT_EMAIL;
+const password = exampleEnv.SCOREFIT_PASSWORD;
+
+if (!email || !password) {
+  throw new Error(`Missing SCOREFIT_EMAIL or SCOREFIT_PASSWORD in ${envExamplePath}.`);
+}
+
+const testData = {
+  specialCharsPlan: {
+    name: 'VIP Gold Plan & Cardio - Promo (2026!) @Special$',
+    durationDays: '30',
+    price: '500',
+  },
+  decimalPricePlan: {
+    name: 'Decimal Pricing Plan',
+    durationDays: '30',
+    price: '1250.75',
+  },
+  minimumBoundaryPlan: {
+    name: 'Minimum Boundary Plan',
+    durationDays: '1',
+    price: '1',
+  },
+};
 
 test.describe('Membership Plan Edge E2E Flows', () => {
 
@@ -8,14 +42,14 @@ test.describe('Membership Plan Edge E2E Flows', () => {
 
     // Sign In
     console.log('Logging in...');
-    await page.goto(config.urls.signin);
+    await page.goto(`${baseUrl}/signin`);
 
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('[placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
-    await emailInput.fill(config.credentials.email);
+    await emailInput.fill(email);
 
     const passwordInput = page.locator('[placeholder*="password"], [placeholder*="*"]');
-    await passwordInput.fill(config.credentials.password);
+    await passwordInput.fill(password);
 
     const keepSignedIn = page.locator('input[type="checkbox"], label:has-text("Keep me signed in")');
     if (await keepSignedIn.count() > 0) {
@@ -33,10 +67,10 @@ test.describe('Membership Plan Edge E2E Flows', () => {
 
   test('TC-EDGE-MEMBERSHIP-01: Special Characters & Long Strings in Plan Name', async ({ page }) => {
     test.setTimeout(90000);
-    const plan = config.testData.specialCharsPlan;
+    const plan = testData.specialCharsPlan;
 
     await test.step('Navigate to plans and click Add Plan', async () => {
-      await page.goto(config.urls.plans);
+      await page.goto(`${baseUrl}/plans`);
       await page.waitForTimeout(4000);
       const addPlanBtn = page.getByRole('button', { name: 'Add Plan', exact: true });
       await expect(addPlanBtn).toBeVisible({ timeout: 10000 });
@@ -61,10 +95,10 @@ test.describe('Membership Plan Edge E2E Flows', () => {
 
   test('TC-EDGE-MEMBERSHIP-02: Decimal Value for Price', async ({ page }) => {
     test.setTimeout(90000);
-    const plan = config.testData.decimalPricePlan;
+    const plan = testData.decimalPricePlan;
 
     await test.step('Navigate to plans and click Add Plan', async () => {
-      await page.goto(config.urls.plans);
+      await page.goto(`${baseUrl}/plans`);
       await page.waitForTimeout(4000);
       const addPlanBtn = page.getByRole('button', { name: 'Add Plan', exact: true });
       await expect(addPlanBtn).toBeVisible({ timeout: 10000 });
@@ -91,10 +125,10 @@ test.describe('Membership Plan Edge E2E Flows', () => {
 
   test('TC-EDGE-MEMBERSHIP-03: Minimum Boundary Values (1 Unit)', async ({ page }) => {
     test.setTimeout(90000);
-    const plan = config.testData.minimumBoundaryPlan;
+    const plan = testData.minimumBoundaryPlan;
 
     await test.step('Navigate to plans and click Add Plan', async () => {
-      await page.goto(config.urls.plans);
+      await page.goto(`${baseUrl}/plans`);
       await page.waitForTimeout(4000);
       const addPlanBtn = page.getByRole('button', { name: 'Add Plan', exact: true });
       await expect(addPlanBtn).toBeVisible({ timeout: 10000 });
