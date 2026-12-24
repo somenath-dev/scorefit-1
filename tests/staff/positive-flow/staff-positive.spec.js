@@ -11,7 +11,7 @@ test.describe('Staff Management Positive E2E Flow', () => {
     console.log('Step 1: Logging in...');
     await page.goto(config.urls.signin);
 
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('[placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
     await emailInput.fill(config.credentials.email);
 

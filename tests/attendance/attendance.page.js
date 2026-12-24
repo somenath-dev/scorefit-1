@@ -19,8 +19,8 @@ function loadAttendanceEnv() {
 
     const exampleEnv = dotenv.parse(fs.readFileSync(envExamplePath, 'utf8'));
     const baseUrl = (exampleEnv.BASE_URL || 'https://scorefit-dev.web.app').replace(/\/+$/, '');
-    const email = exampleEnv.SCOREFIT_ATTENDANCE_EMAIL || exampleEnv.SCOREFIT_EMAIL;
-    const password = exampleEnv.SCOREFIT_ATTENDANCE_PASSWORD || exampleEnv.SCOREFIT_PASSWORD;
+    const email = exampleEnv.SCOREFIT_EMAIL;
+    const password = exampleEnv.SCOREFIT_PASSWORD;
 
     if (!email || !password) {
         throw new Error(
@@ -121,14 +121,14 @@ class AttendancePage {
             .first();
 
         if (!(await menuOption.isVisible({ timeout: 5000 }).catch(() => false))) {
-            await this.page.keyboard.press('Escape').catch(() => {});
+            await this.page.keyboard.press('Escape').catch(() => { });
             throw new Error(
                 `Unable to find "${targetBranch}" in branch switcher (currently "${currentLabel}"). Aborting to avoid running on another branch.`
             );
         }
 
         await menuOption.click();
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await expect
             .poll(async () => this.getBranchSwitcherLabel(), { timeout: 15000 })
             .toMatch(branchPattern);
@@ -154,7 +154,7 @@ class AttendancePage {
 
     async signIn(email, password) {
         await this.page.goto(`${this.baseUrl}/members`);
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 8000 }).catch(() => { });
 
         const redirectedToSignIn =
             this.page.url().includes('/signin') ||
@@ -166,7 +166,7 @@ class AttendancePage {
             await this.passwordInput.fill(password);
 
             if ((await this.keepSignedInCheckbox.count()) > 0) {
-                await this.keepSignedInCheckbox.first().check({ force: true }).catch(() => {});
+                await this.keepSignedInCheckbox.first().check({ force: true }).catch(() => { });
             }
 
             await this.signInButton.click();
@@ -181,11 +181,11 @@ class AttendancePage {
     }
 
     async waitForMembersLoaded() {
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await Promise.race([
             this.memberRows.first().waitFor({ state: 'visible', timeout: 15000 }),
             this.emptyState.waitFor({ state: 'visible', timeout: 15000 }),
-        ]).catch(() => {});
+        ]).catch(() => { });
     }
 
     async openMembersCRM() {
@@ -414,7 +414,7 @@ class AttendancePage {
     async openAttendance() {
         await this.assertOnMainBranch();
         await this.page.goto(`${this.baseUrl}/attendance`);
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await this.assertOnMainBranch();
         await expect(this.manualPunchButton).toBeVisible({ timeout: 15000 });
     }
@@ -441,7 +441,7 @@ class AttendancePage {
             const pressed = await typeButton.getAttribute('aria-pressed');
             if (pressed !== 'true') {
                 await typeButton.click();
-                await expect(typeButton).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 }).catch(() => {});
+                await expect(typeButton).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 }).catch(() => { });
             }
             return;
         }
@@ -540,7 +540,7 @@ class AttendancePage {
         const cancelButton = this.dialog.getByRole('button', { name: 'Cancel', exact: true });
         if (await cancelButton.isVisible().catch(() => false)) {
             await cancelButton.click();
-            await expect(this.dialog).toBeHidden({ timeout: 5000 }).catch(() => {});
+            await expect(this.dialog).toBeHidden({ timeout: 5000 }).catch(() => { });
         }
     }
 
@@ -555,21 +555,21 @@ class AttendancePage {
     async openTracking() {
         await this.assertOnMainBranch();
         await this.page.goto(`${this.baseUrl}/tracking`);
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await this.assertOnMainBranch();
     }
 
     async openReports() {
         await this.assertOnMainBranch();
         await this.page.goto(`${this.baseUrl}/reports/attendance`);
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await this.assertOnMainBranch();
     }
 
     async openMemberSessions() {
         await this.assertOnMainBranch();
         await this.page.goto(`${this.baseUrl}/member-sessions`);
-        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.progressbar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
         await this.assertOnMainBranch();
     }
 

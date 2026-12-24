@@ -11,7 +11,7 @@ test.describe('Service Plan Positive E2E Flows', () => {
     console.log('Logging in...');
     await page.goto(config.urls.signin);
 
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('[placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
     await emailInput.fill(config.credentials.email);
 
@@ -73,7 +73,7 @@ test.describe('Service Plan Positive E2E Flows', () => {
     if (await includeSessionsLabel.count() > 0) {
       const isChecked = await page.locator('button[role="switch"][aria-checked="true"], input[type="checkbox"]:checked').count() > 0;
       if (isChecked) {
-        await includeSessionsLabel.first().click().catch(() => {});
+        await includeSessionsLabel.first().click().catch(() => { });
       }
     }
 
@@ -125,7 +125,7 @@ test.describe('Service Plan Positive E2E Flows', () => {
     if (await includeSessionsSwitch.count() > 0) {
       const isChecked = await includeSessionsSwitch.first().getAttribute('aria-checked');
       if (isChecked !== 'true') {
-        await includeSessionsSwitch.first().click().catch(() => {});
+        await includeSessionsSwitch.first().click().catch(() => { });
         await page.waitForTimeout(1000);
       }
     }
