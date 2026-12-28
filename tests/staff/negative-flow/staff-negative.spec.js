@@ -6,93 +6,128 @@ test.describe('Staff Management Negative E2E Flow', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     testInfo.setTimeout(60000);
 
-    // Login and navigate to Staff page
-    console.log('Logging in and navigating to Staff page...');
-    await page.goto(config.urls.signin);
+    await test.step('Log in to ScoreFit', async () => {
+      await page.goto(config.urls.signin);
 
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
-    await emailInput.waitFor({ state: 'visible', timeout: 15000 });
-    await emailInput.fill(config.credentials.email);
+      const emailInput = page.getByPlaceholder('name@example.com');
+      await expect(emailInput).toBeVisible({ timeout: 15000 });
+      await emailInput.fill(config.credentials.email);
 
-    const passwordInput = page.locator('[placeholder*="password"], [placeholder*="*"]');
-    await passwordInput.fill(config.credentials.password);
+      const passwordInput = page.getByPlaceholder('******');
+      await passwordInput.fill(config.credentials.password);
 
-    const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
-    await signInButton.click();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await page.waitForURL('**/members', { timeout: 20000 }).catch(async () => {
-      await page.waitForFunction(() => !window.location.href.includes('signin'), { timeout: 10000 });
+      await page.waitForURL((url) => !url.pathname.includes('/signin'), { timeout: 25000 });
     });
 
-    await page.goto(config.urls.staff);
-    await page.waitForTimeout(4000);
+    await test.step('Ensure Main Branch and navigate to Staff page', async () => {
+      const branchSwitcher = page.getByRole('button', { name: /Current branch:/i });
+      if (await branchSwitcher.isVisible({ timeout: 5000 }).catch(() => false)) {
+        const currentBranch = (await branchSwitcher.getAttribute('aria-label')) || (await branchSwitcher.textContent()) || '';
+        if (!/Main Branch/i.test(currentBranch)) {
+          await branchSwitcher.click();
+          await page.getByRole('menuitem', { name: /Main Branch/i }).first().click();
+        }
+      }
+
+      await page.goto(config.urls.staff);
+      await expect(page.getByRole('button', { name: 'Add Staff', exact: true })).toBeVisible({ timeout: 15000 });
+    });
   });
 
+  async function openAddStaffDialog(page) {
+    await page.getByRole('button', { name: 'Add Staff', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByRole('heading', { name: 'Add Staff' })).toBeVisible({ timeout: 10000 });
+    return dialog;
+  }
+
+  async function selectRole(dialog, page, roleName) {
+    await dialog.getByRole('combobox', { name: /^Role/ }).click();
+    const roleOption = page.getByRole('option', { name: new RegExp(`^${roleName}$`, 'i') }).first();
+    await expect(roleOption).toBeVisible({ timeout: 5000 });
+    await roleOption.click();
+  }
+
   test('TC-NEG-STAFF-01: Missing Staff Name', async ({ page }) => {
-    console.log('Running TC-NEG-STAFF-01...');
-    const addStaffBtn = page.getByRole('button', { name: 'Add Staff', exact: true });
-    await expect(addStaffBtn).toBeVisible({ timeout: 10000 });
-    await addStaffBtn.click();
-    await page.waitForTimeout(2000);
+    const dialog = await openAddStaffDialog(page);
 
-    // Leave name empty, fill phone
-    const phoneInput = page.locator('input[name="phone"], input[placeholder*="Phone"]').first();
-    await phoneInput.fill(config.staff.validPhone);
+    await test.step('Leave Name empty, fill Phone and Role, and click Save and Continue', async () => {
+      const phoneInput = dialog.getByRole('textbox', { name: 'Phone' });
+      await expect(phoneInput).toBeVisible({ timeout: 5000 });
+      await phoneInput.fill(config.staff.validPhone);
 
-    const saveBtn = page.getByRole('button', { name: 'Save', exact: true });
-    await saveBtn.click();
+      await selectRole(dialog, page, config.staff.role);
 
-    // Verify Name validation error
-    const errorMsg = page.locator('text="Name is required"');
-    await expect(errorMsg).toBeVisible({ timeout: 5000 });
+      const saveAndContinueBtn = dialog.getByRole('button', { name: 'Save and Continue', exact: true });
+      await expect(saveAndContinueBtn).toBeEnabled({ timeout: 5000 });
+      await saveAndContinueBtn.click();
+    });
+
+    await test.step('Verify Name validation error is shown and dialog stays open', async () => {
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText(/Name is required/i)).toBeVisible({ timeout: 5000 });
+    });
   });
 
   test('TC-NEG-STAFF-02: Invalid Phone Length', async ({ page }) => {
-    console.log('Running TC-NEG-STAFF-02...');
-    const addStaffBtn = page.getByRole('button', { name: 'Add Staff', exact: true });
-    await expect(addStaffBtn).toBeVisible({ timeout: 10000 });
-    await addStaffBtn.click();
-    await page.waitForTimeout(2000);
+    const dialog = await openAddStaffDialog(page);
 
-    // Fill valid name, invalid short phone (9 digits)
-    const nameInput = page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first();
-    await nameInput.fill(config.staff.validName);
+    await test.step('Fill Name, 9-digit Phone, and Role, and click Save and Continue', async () => {
+      const nameInput = dialog.getByRole('textbox', { name: 'Name' });
+      await expect(nameInput).toBeVisible({ timeout: 5000 });
+      await nameInput.fill(config.staff.validName);
 
-    const phoneInput = page.locator('input[name="phone"], input[placeholder*="Phone"]').first();
-    await phoneInput.fill(config.staff.shortPhone);
+      const phoneInput = dialog.getByRole('textbox', { name: 'Phone' });
+      await phoneInput.fill(config.staff.shortPhone);
 
-    const saveBtn = page.getByRole('button', { name: 'Save', exact: true });
-    await saveBtn.click();
+      await selectRole(dialog, page, config.staff.role);
 
-    // Verify Phone validation error
-    const errorMsg = page.locator('text="Phone must be exactly 10 digits"');
-    await expect(errorMsg).toBeVisible({ timeout: 5000 });
+      const saveAndContinueBtn = dialog.getByRole('button', { name: 'Save and Continue', exact: true });
+      await expect(saveAndContinueBtn).toBeEnabled({ timeout: 5000 });
+      await saveAndContinueBtn.click();
+    });
+
+    await test.step('Verify Phone validation error is shown and dialog stays open', async () => {
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText(/Phone must be exactly 10 digits/i)).toBeVisible({ timeout: 5000 });
+    });
   });
 
   test('TC-NEG-STAFF-03: Invalid Staff Email Format', async ({ page }) => {
-    console.log('Running TC-NEG-STAFF-03...');
-    const addStaffBtn = page.getByRole('button', { name: 'Add Staff', exact: true });
-    await expect(addStaffBtn).toBeVisible({ timeout: 10000 });
-    await addStaffBtn.click();
-    await page.waitForTimeout(2000);
+    const dialog = await openAddStaffDialog(page);
+    let emailInput;
 
-    // Fill valid name, invalid email format
-    const nameInput = page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first();
-    await nameInput.fill(config.staff.validName);
+    await test.step('Fill Name, Phone, Role, enable login invite, enter invalid Email, and click Save and Continue', async () => {
+      const nameInput = dialog.getByRole('textbox', { name: 'Name' });
+      await expect(nameInput).toBeVisible({ timeout: 5000 });
+      await nameInput.fill(config.staff.validName);
 
-    // Email field only renders once "Send Login Invite" is enabled
-    await page.getByRole('switch', { name: 'Send Login Invite' }).click();
-    const emailInputSelector = page.locator('input[name="email"], input[placeholder*="Email"]').first();
-    await emailInputSelector.fill(config.staff.invalidEmail);
+      await dialog.getByRole('textbox', { name: 'Phone' }).fill(config.staff.validPhone);
+      await selectRole(dialog, page, config.staff.role);
 
-    const saveBtn = page.getByRole('button', { name: 'Save', exact: true });
-    await saveBtn.click();
+      const loginInviteCheckbox = dialog.getByRole('checkbox', { name: 'Send a login invite after saving' });
+      await expect(loginInviteCheckbox).toBeVisible({ timeout: 5000 });
+      await loginInviteCheckbox.check();
 
-    // Verify email format validation message
-    const errorMsg = page.locator('text="Please enter a valid email address"');
-    await expect(errorMsg).toBeVisible().catch(async () => {
-      const emailValidity = await emailInputSelector.evaluate((el) => el.validity.valid);
-      expect(emailValidity).toBe(false);
+      emailInput = dialog.getByRole('textbox', { name: 'Email Address' });
+      await expect(emailInput).toBeVisible({ timeout: 5000 });
+      await emailInput.fill(config.staff.invalidEmail);
+
+      const saveAndContinueBtn = dialog.getByRole('button', { name: 'Save and Continue', exact: true });
+      await expect(saveAndContinueBtn).toBeEnabled({ timeout: 5000 });
+      await saveAndContinueBtn.click();
+    });
+
+    await test.step('Verify Email validation error or native validity check', async () => {
+      await expect(dialog).toBeVisible();
+      const errorMsg = dialog.getByText(/Please enter a valid email address/i);
+      await expect(errorMsg).toBeVisible({ timeout: 5000 }).catch(async () => {
+        const emailValidity = await emailInput.evaluate((el) => el.validity.valid);
+        expect(emailValidity).toBe(false);
+      });
     });
   });
 

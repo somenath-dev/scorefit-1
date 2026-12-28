@@ -3,69 +3,77 @@ const config = require('./staff-config.js');
 
 test.describe('Staff Management Positive E2E Flow', () => {
 
-  test('Verify successful staff creation and listing', async ({ page }) => {
-    // Set a generous timeout for live network interactions
+  test('TC-POS-STAFF-01: Verify successful staff creation and listing', async ({ page }) => {
     test.setTimeout(90000);
 
-    // 1. Log In
-    console.log('Step 1: Logging in...');
-    await page.goto(config.urls.signin);
+    await test.step('Log in to ScoreFit', async () => {
+      await page.goto(config.urls.signin);
 
-    const emailInput = page.locator('[placeholder*="name@example.com"]');
-    await emailInput.waitFor({ state: 'visible', timeout: 15000 });
-    await emailInput.fill(config.credentials.email);
+      const emailInput = page.getByPlaceholder('name@example.com');
+      await expect(emailInput).toBeVisible({ timeout: 15000 });
+      await emailInput.fill(config.credentials.email);
 
-    const passwordInput = page.locator('[placeholder*="password"], [placeholder*="*"]');
-    await passwordInput.fill(config.credentials.password);
+      const passwordInput = page.getByPlaceholder('******');
+      await passwordInput.fill(config.credentials.password);
 
-    const signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
-    await signInButton.click();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await page.waitForURL('**/members', { timeout: 20000 }).catch(async () => {
-      await page.waitForFunction(() => !window.location.href.includes('signin'), { timeout: 10000 });
+      await page.waitForURL((url) => !url.pathname.includes('/signin'), { timeout: 25000 });
     });
-    console.log('Logged in successfully!');
 
-    // 2. Navigate to Staff Window
-    console.log('Step 2: Navigating to Staff page...');
-    await page.goto(config.urls.staff);
-    await page.waitForTimeout(4000); // Allow staff directory to load
+    await test.step('Ensure Main Branch and navigate to Staff page', async () => {
+      const branchSwitcher = page.getByRole('button', { name: /Current branch:/i });
+      if (await branchSwitcher.isVisible({ timeout: 5000 }).catch(() => false)) {
+        const currentBranch = (await branchSwitcher.getAttribute('aria-label')) || (await branchSwitcher.textContent()) || '';
+        if (!/Main Branch/i.test(currentBranch)) {
+          await branchSwitcher.click();
+          await page.getByRole('menuitem', { name: /Main Branch/i }).first().click();
+        }
+      }
 
-    // 3. Add Staff Member
-    console.log('Step 3: Clicking Add Staff and filling details...');
-    const addStaffBtn = page.getByRole('button', { name: 'Add Staff', exact: true });
-    await expect(addStaffBtn).toBeVisible({ timeout: 10000 });
-    await addStaffBtn.click();
-    await page.waitForTimeout(2000);
+      await page.goto(config.urls.staff);
+      await expect(page.getByRole('button', { name: 'Add Staff', exact: true })).toBeVisible({ timeout: 15000 });
+    });
 
-    // Fill details
-    const nameInput = page.locator('input[name="name"], input[placeholder*="Name"], [placeholder*="Staff Name"]').first();
-    await expect(nameInput).toBeVisible({ timeout: 5000 });
-    await nameInput.fill(config.staff.name);
+    const dialog = page.getByRole('dialog');
 
-    const phoneInput = page.locator('input[name="phone"], input[placeholder*="Phone"]').first();
-    await phoneInput.fill(config.staff.phone);
+    await test.step('Open Add Staff dialog and fill required details', async () => {
+      await page.getByRole('button', { name: 'Add Staff', exact: true }).click();
+      await expect(dialog).toBeVisible({ timeout: 10000 });
+      await expect(dialog.getByRole('heading', { name: 'Add Staff' })).toBeVisible({ timeout: 10000 });
 
-    const emailInputSelector = page.locator('input[name="email"], input[placeholder*="Email"]').first();
-    if (await emailInputSelector.isVisible()) {
-      await emailInputSelector.fill(config.staff.email);
-    }
+      const nameInput = dialog.getByRole('textbox', { name: 'Name' });
+      await expect(nameInput).toBeVisible({ timeout: 5000 });
+      await nameInput.fill(config.staff.name);
 
-    // Select Role
-    await page.getByRole('combobox', { name: 'Role' }).click();
-    await page.waitForTimeout(1000);
-    await page.locator('role=option').filter({ hasText: new RegExp(`^${config.staff.role}$`, 'i') }).first().click();
+      const phoneInput = dialog.getByRole('textbox', { name: 'Phone' });
+      await phoneInput.fill(config.staff.phone);
 
-    // 4. Save and Verify Listing
-    console.log('Step 4: Saving staff member...');
-    const saveBtn = page.getByRole('button', { name: 'Save', exact: true });
-    await saveBtn.click();
-    await page.waitForTimeout(4000);
+      await dialog.getByRole('combobox', { name: /^Role/ }).click();
+      const roleOption = page.getByRole('option', { name: new RegExp(`^${config.staff.role}$`, 'i') }).first();
+      await expect(roleOption).toBeVisible({ timeout: 5000 });
+      await roleOption.click();
+    });
 
-    // Check if the staff member is visible in the directory list
-    const staffInList = page.getByText(config.staff.name);
-    await expect(staffInList).toBeVisible({ timeout: 15000 });
-    console.log(`Staff successfully created and verified in listing: ${config.staff.name}`);
+    await test.step('Click Save and Continue, then click Skip payroll on the next dialog', async () => {
+      const saveAndContinueBtn = dialog.getByRole('button', { name: 'Save and Continue', exact: true });
+      await expect(saveAndContinueBtn).toBeEnabled({ timeout: 5000 });
+      await saveAndContinueBtn.click();
+
+      const skipPayrollBtn = dialog.getByRole('button', { name: 'Skip payroll', exact: true });
+      await expect(skipPayrollBtn).toBeVisible({ timeout: 15000 });
+      await skipPayrollBtn.click();
+
+      await expect(dialog).toBeHidden({ timeout: 15000 });
+    });
+
+    await test.step('Verify newly created staff appears in the Staff directory', async () => {
+      const searchStaffInput = page.getByPlaceholder('Search staff...');
+      await expect(searchStaffInput).toBeVisible({ timeout: 10000 });
+      await searchStaffInput.fill(config.staff.name);
+
+      await expect(page.getByRole('grid').getByText(config.staff.name)).toBeVisible({ timeout: 15000 });
+    });
   });
 
 });
