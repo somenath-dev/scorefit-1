@@ -1,53 +1,37 @@
 # ScoreFit Staff Page Edge Flow E2E Documentation
 
-This documentation covers the edge cases, boundary conditions, and stress inputs for the Staff Management interface (`https://scorefit-dev.web.app/staff`).
-
-## Overview
-These scenarios verify the system's resilience when handling boundary inputs, special characters, and potential race conditions during the creation, editing, and management of staff profiles and RBAC (Role-Based Access Control) assignments.
+This document maps the automated Playwright edge tests in [staff-edge.spec.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/staff/edge-flow/staff-edge.spec.js) and test data in [staff-edge-config.js](file:///c:/appspade%20technologies/scorefit-e2e/tests/staff/edge-flow/staff-edge-config.js) for the Staff Management feature (`https://scorefit-dev.web.app/staff`).
 
 ---
 
-## Automated Test Scenarios
-
-### 1. TC-EDGE-STAFF-01: Extreme Input Lengths for Staff Profiles
-- **Objective**: Ensure the system handles excessively long strings in staff profile creation without breaking the database or UI layout.
-- **Pre-condition**: Logged in as Administrator.
-- **Action**: 
-  - Click "Add Staff".
-  - Input a string exceeding 255 characters for the staff First Name, Last Name, and an equally long valid email format (e.g. `a...a@example.com`).
-  - Attempt to save.
-- **Expected Client-Side Behavior**: The UI either gracefully truncates the input, restricts the character count natively, or displays a clean validation error without breaking the layout or crashing.
-
-### 2. TC-EDGE-STAFF-02: Rapid Role Toggling (RBAC)
-- **Objective**: Verify that rapid assignment and unassignment of roles/permissions do not result in corrupted state or race conditions.
-- **Pre-condition**: Logged in as Administrator.
-- **Action**:
-  - Open a staff member's profile for editing.
-  - Rapidly check and uncheck multiple permission toggles (e.g., `payments:read`, `members:write`) multiple times.
-  - Click "Save".
-- **Expected Client-Side Behavior**: The UI accurately captures the *final* state of the toggles. The backend successfully processes the payload without data corruption.
-
-### 3. TC-EDGE-STAFF-03: Emojis and Special Characters in Search
-- **Objective**: Validate the robustness of the data grid's search filtering when subjected to non-standard character sets.
-- **Pre-condition**: Logged in as Administrator.
-- **Action**:
-  - Enter emojis (e.g., 🏋️‍♂️💪) or complex special characters (`"'; DROP TABLE staff;--`) in the staff search bar.
-- **Expected Client-Side Behavior**: The search handles the query safely (likely returning an empty state) without causing unhandled exceptions or SQL injection vulnerabilities.
-
-### 4. TC-EDGE-STAFF-04: Whitespace-Only Required Fields
-- **Objective**: Verify that the form prevents submission when required fields contain only whitespace characters.
-- **Pre-condition**: Logged in as Administrator.
-- **Action**:
-  - Click "Add Staff".
-  - Input multiple spaces in the "Name" and "Email" fields.
-  - Attempt to save.
-- **Expected Client-Side Behavior**: The client-side validation trims the input and flags the fields as required, blocking the submission.
+## Configuration & Cleanup Strategy
+- **Credentials & URLs:** Loaded strictly from [.env.example](file:///c:/appspade%20technologies/scorefit-e2e/.env.example) via `loadStaffEdgeEnv()` (`dotenv.parse()`).
+- **Branch Guard:** `beforeEach` ensures the sidebar branch switcher is set to `Main Branch`.
+- **Quota & Cleanup (`serial` + `finally`):** Growth Plan caps `Main Branch` at 10 non-archived staff (`Add Staff` disables at 10). Any test that persists a probe staff runs `archiveAndDeleteStaff()` (`Archive` → `Archived` tab → `Delete permanently`) in `finally` to leave the directory clean.
 
 ---
 
-## Execution Command
+## Automated Test Cases
 
-When the edge test script is implemented, run it from the project root using:
+| ID | Title | Key Locators & Steps | Expected Result |
+| --- | --- | --- | --- |
+| `TC-EDGE-STAFF-01` | Extreme Profile Input Lengths | Open `Add Staff` → fill `Name` (`260` `A`s), `Phone`, `Role`, enable `Send a login invite after saving`, fill 252-char `Email Address` → click `Save and Continue`. | UI handles extreme lengths without crashing (shows validation error or advances to Step 2 and cleans up). |
+| `TC-EDGE-STAFF-02` | View Role Access & Staff Detail Drawer Tabs | Verify `View Role Access` is disabled until `Role` is picked → search `Search modules` for nonexistent query → verify `"No modules match."` → close → open first row in `grid` → switch across `Overview`, `Insights`, `Attendance`, `Leaves`, `Payroll`. | Role access empty state and all 5 Staff Detail Drawer tabs switch cleanly without errors. |
+| `TC-EDGE-STAFF-03` | Complex Character & Payload Search | Fill `Search staff...` with emojis + SQL/XSS-like string (`🏋️‍♂️💪 "'; DROP TABLE staff;--`) → inspect `Clear search`, chip `Search: “...”`, and grid → click `Clear search`. | Displays `"No rows"` safely and restores rows after clearing. |
+| `TC-EDGE-STAFF-04` | Required Name & Login Invite Email Validation | Submit empty `Name` → fill `Name`, check `Send a login invite after saving`, submit whitespace `Email Address`, then invalid email (`not-an-email`). | Shows `"Name is required"`, `"Enter an email to send the invite."`, and `"Invalid email address"`. |
+| `TC-EDGE-STAFF-05` | Whitespace-Only & Padded Search Query Handling | Fill `Search staff...` with 10 spaces, clear, then search `"  Trainer  "`. | Grid remains stable on spaces-only input; padded search renders trimmed chip `Search: “Trainer”`. |
+| `TC-EDGE-STAFF-06` | Salary Details Boundary Validation | Create probe staff → on Step 2 test `Casual leave`=`366`, `Basic`=`150`, `PT pay per session`=`-50`, and toggle `Per day` ↔ `Monthly salary`. | Shows `"Whole days, 0 to 365"` and `"Invalid input"`, disables `Save and Continue` while invalid, and toggles pay basis cleanly. |
+| `TC-EDGE-STAFF-07` | Personal & Payment Step Validation and Completion | Advance to Step 3 → submit invalid `PAN`/`Personal email`/`PIN code` → clear & advance to Step 4 → test invalid `UPI ID`, short `Account number`, invalid `IFSC` → finish with `Cash`. | Step 3 shows `"Enter a valid PAN..."`, `"Enter a valid email"`, `"Enter a 6-digit PIN code"`; Step 4 shows `"Enter a UPI ID..."`, `"Enter 6 to 20 digits"`, `"Enter a valid IFSC..."`, and `Cash` completes onboarding. |
+| `TC-EDGE-STAFF-08` | Archive, Restore & Permanent Delete Lifecycle | Create probe staff (`Skip payroll`) → `more` → `Archive` → check `Archived` tab (`Edit` hidden) → `more` → `Restore` → check `Active` tab → permanent cleanup. | Lifecycle transitions update status filters and row actions cleanly and restore the baseline staff count. |
+
+---
+
+## Execution Commands
+
 ```bash
-npx playwright test tests/staff/edge-flow/staff-edge.spec.js
+# Run all Staff Edge tests on Chromium
+npx playwright test tests/staff/edge-flow/staff-edge.spec.js --project=chromium
+
+# Run a single edge case by ID
+npx playwright test --grep "TC-EDGE-STAFF-06" --project=chromium
 ```
