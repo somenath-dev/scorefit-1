@@ -377,9 +377,16 @@ test.describe('Staff Page Edge E2E Flows', () => {
       await fillStep1Required(dialog, page, { ...probe, role: config.testData.role });
       await dialog.getByRole('button', { name: 'Save and Continue', exact: true }).click();
 
-      // Step 2 -> Step 3
+      // Step 2 -> Step 3 (Monthly CTC or Annual CTC is required to save Salary Details)
       await expect(dialog.getByRole('button', { name: 'Skip payroll', exact: true })).toBeVisible({ timeout: 15000 });
-      await dialog.getByRole('button', { name: 'Save and Continue', exact: true }).click();
+      const monthlyCtcInput = dialog.getByRole('spinbutton', { name: 'Monthly CTC' });
+      await expect(monthlyCtcInput).toBeVisible({ timeout: 5000 });
+      await monthlyCtcInput.fill(config.testData.salaryBoundaries.validMonthlyCtc);
+      await monthlyCtcInput.blur();
+
+      const saveStep2Btn = dialog.getByRole('button', { name: 'Save and Continue', exact: true });
+      await expect(saveStep2Btn).toBeEnabled({ timeout: 5000 });
+      await saveStep2Btn.click();
 
       await test.step('Verify Step 3 (Personal Details) PAN, Personal email, and PIN validations', async () => {
         const panInput = dialog.getByRole('textbox', { name: 'PAN' });

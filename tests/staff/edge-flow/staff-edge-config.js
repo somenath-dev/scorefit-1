@@ -44,6 +44,7 @@ module.exports = {
     complexSearchStr: '🏋️‍♂️💪 "\'; DROP TABLE staff;--',
     nonexistentModuleQuery: 'zzzz-nonexistent-module',
     salaryBoundaries: {
+      validMonthlyCtc: '25000',
       invalidLeaveHigh: '366',
       validLeave: '12',
       invalidBasicPercent: '150',
