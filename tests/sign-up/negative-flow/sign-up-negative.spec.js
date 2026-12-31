@@ -77,7 +77,7 @@ test.describe('ScoreFit Live End-to-End Negative Flow Validation', () => {
       console.log('Logging in to execute authenticated negative scenarios...');
       await page.goto(`${SignUp2_config.baseUrl}/signin`);
 
-      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('[placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(credentials.email);
 

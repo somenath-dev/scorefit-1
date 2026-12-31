@@ -15,7 +15,7 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
       console.log('Running TC-NEG-SIGNIN-01...');
       await page.goto(SignIn2_config.urls.signin);
 
-      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('[placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(SignIn2_config.credentials.validEmail);
 
@@ -34,7 +34,7 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
       console.log('Running TC-NEG-SIGNIN-02...');
       await page.goto(SignIn2_config.urls.signin);
 
-      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('[placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(SignIn2_config.credentials.unregisteredEmail);
 
@@ -53,7 +53,7 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
       console.log('Running TC-NEG-SIGNIN-03...');
       await page.goto(SignIn2_config.urls.signin);
 
-      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('[placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(SignIn2_config.credentials.invalidEmailFormat);
 
@@ -81,7 +81,7 @@ test.describe('ScoreFit Live SignIn End-to-End Negative Flow Validation', () => 
       console.log('Logging in to execute authenticated negative scenarios...');
       await page.goto(SignIn2_config.urls.signin);
 
-      const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('[placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(SignIn2_config.credentials.validEmail);
 

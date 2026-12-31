@@ -10,7 +10,7 @@ test.describe('Service Page Edge-to-Edge Flows', () => {
     console.log('Logging in...');
     await page.goto(config.urls.signin);
 
-    const emailInput = page.locator('input[type="email"], [placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('input[type="email"], [placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
     await emailInput.fill(config.credentials.email);
 

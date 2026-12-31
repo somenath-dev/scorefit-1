@@ -14,7 +14,7 @@ test.describe('Sign-In Page Edge E2E Flows', () => {
     test.setTimeout(90000);
 
     await test.step('Fill in valid credentials', async () => {
-      const emailInput = page.locator('input[type="email"], [placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('input[type="email"], [placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(config.credentials.email);
 
@@ -42,7 +42,7 @@ test.describe('Sign-In Page Edge E2E Flows', () => {
     test.setTimeout(90000);
 
     await test.step('Fill in excessively long strings', async () => {
-      const emailInput = page.locator('input[type="email"], [placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('input[type="email"], [placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(config.testData.longString);
 
@@ -70,7 +70,7 @@ test.describe('Sign-In Page Edge E2E Flows', () => {
     test.setTimeout(90000);
 
     await test.step('Fill in pure whitespace strings', async () => {
-      const emailInput = page.locator('input[type="email"], [placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('input[type="email"], [placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(config.testData.whitespaceString);
 
@@ -96,7 +96,7 @@ test.describe('Sign-In Page Edge E2E Flows', () => {
     test.setTimeout(90000);
 
     await test.step('Fill in valid credentials', async () => {
-      const emailInput = page.locator('input[type="email"], [placeholder*="info@fitzo.com"]');
+      const emailInput = page.locator('input[type="email"], [placeholder*="name@example.com"]');
       await emailInput.waitFor({ state: 'visible', timeout: 15000 });
       await emailInput.fill(config.credentials.email);
 

@@ -13,7 +13,7 @@ test.describe('Sign positive End to End flow', () => {
     await page.goto(config.urls.signin);
 
     // Robust selectors for email/password inputs
-    const emailInput = page.locator('[placeholder*="info@fitzo.com"]');
+    const emailInput = page.locator('[placeholder*="name@example.com"]');
     await emailInput.waitFor({ state: 'visible', timeout: 15000 });
     await emailInput.fill(config.credentials.email);
 
